@@ -5,7 +5,17 @@ import {
   setTokenPositionImmediate,
 } from './board.js';
 
-const socket = io();
+const socket = typeof window.io === 'function'
+  ? window.io({ autoConnect: true, reconnectionAttempts: 2 })
+  : {
+      id: null,
+      on() {},
+      emit(_event, _payload, cb) {
+        if (typeof cb === 'function') {
+          cb({ ok: false, error: 'Online multiplayer requires a WebSocket server. Use Play Now (Local)!' });
+        }
+      },
+    };
 
 const DEFAULT_AVATARS = ['🦁', '🐼', '🦊', '🐸', '🐯', '🦄', '🐙', '🦉'];
 const DEFAULT_COLORS = [
