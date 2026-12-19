@@ -9,7 +9,13 @@ module.exports = (req, res) => {
     return res.status(200).json({ ok: true, mode: 'vercel-serverless', onlinePlayers: 0 });
   }
   if (url === '/api/config') {
-    return res.status(200).json({ snakes: SNAKES, ladders: LADDERS, avatars: AVATARS, colors: COLORS });
+    return res.status(200).json({
+      snakes: SNAKES,
+      ladders: LADDERS,
+      avatars: AVATARS,
+      colors: COLORS,
+      socketServerUrl: process.env.SOCKET_SERVER_URL || '',
+    });
   }
   if (url === '/api/history') {
     return res.status(200).json({ history: roomManager.getHistory() });

@@ -5,17 +5,47 @@ import {
   setTokenPositionImmediate,
 } from './board.js';
 
-const socket = typeof window.io === 'function'
-  ? window.io({ autoConnect: true, reconnectionAttempts: 2 })
-  : {
-      id: null,
-      on() {},
-      emit(_event, _payload, cb) {
-        if (typeof cb === 'function') {
-          cb({ ok: false, error: 'Online multiplayer requires a WebSocket server. Use Play Now (Local)!' });
-        }
-      },
-    };
+let socket = {
+  id: null,
+  on() {},
+  emit(_event, _payload, cb) {
+    if (typeof cb === 'function') {
+      cb({ ok: false, error: 'Online multiplayer server is not configured yet. Set SOCKET_SERVER_URL in Vercel or use Play Now (Local)!' });
+    }
+  },
+};
+
+function bindSocketListeners() {
+  socket.on('connect', () => {
+    state.myId = socket.id;
+  });
+
+  socket.on('online_count', (count) => {
+    document.getElementById('onlineCount').textContent = String(count);
+  });
+
+  socket.on('room_updated', (room) => {
+    state.room = room;
+    if (room.status === 'waiting') {
+      renderLobby(room);
+    } else if (room.status === 'playing' || room.status === 'finished') {
+      if (!state.isAnimating) renderGameState(room);
+    }
+  });
+
+  socket.on('game_started', (room) => {
+    state.mode = 'online';
+    state.room = room;
+    document.getElementById('winnerModal').classList.remove('open');
+    diceResultLabel.textContent = 'Roll to start!';
+    showView('game');
+    renderGameState(room);
+  });
+
+  socket.on('dice_rolled', ({ result, room }) => {
+    animateDiceAndMove(result, room);
+  });
+}
 
 const DEFAULT_AVATARS = ['🦁', '🐼', '🦊', '🐸', '🐯', '🦄', '🐙', '🦉'];
 const DEFAULT_COLORS = [
@@ -754,37 +784,6 @@ document.getElementById('winnerHomeBtn').addEventListener('click', () => {
   showView('home');
 });
 
-// Socket listeners
-socket.on('connect', () => {
-  state.myId = socket.id;
-});
-
-socket.on('online_count', (count) => {
-  document.getElementById('onlineCount').textContent = String(count);
-});
-
-socket.on('room_updated', (room) => {
-  state.room = room;
-  if (room.status === 'waiting') {
-    renderLobby(room);
-  } else if (room.status === 'playing' || room.status === 'finished') {
-    if (!state.isAnimating) renderGameState(room);
-  }
-});
-
-socket.on('game_started', (room) => {
-  state.mode = 'online';
-  state.room = room;
-  document.getElementById('winnerModal').classList.remove('open');
-  diceResultLabel.textContent = 'Roll to start!';
-  showView('game');
-  renderGameState(room);
-});
-
-socket.on('dice_rolled', ({ result, room }) => {
-  animateDiceAndMove(result, room);
-});
-
 // Bootstrap
 async function init() {
   try {
@@ -795,6 +794,15 @@ async function init() {
   } catch {
     // fallback defaults already loaded
   }
+
+  // Connect to same-origin Socket.IO (local/Render) or configured SOCKET_SERVER_URL (Vercel)
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const remoteUrl = state.config.socketServerUrl || '';
+  if (typeof window.io === 'function' && (isLocalHost || remoteUrl)) {
+    socket = remoteUrl ? window.io(remoteUrl, { transports: ['websocket', 'polling'] }) : window.io();
+    bindSocketListeners();
+  }
+
   renderBoardGrid(boardGrid);
   renderSnakesAndLadders(boardOverlay, state.config.snakes, state.config.ladders);
   updateProfileUI();
