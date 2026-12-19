@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snake &amp; Ladder — Multiplayer Board Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <button class="brand" id="brandHomeBtn" title="Return to Home">
+      <span class="brand-icon">🐍</span>
+      <span class="brand-text">Snake <span class="amp">&amp;</span> Ladder</span>
+      <span class="brand-icon">🪜</span>
+    </button>
+    <div class="topbar-right">
+      <div class="online-badge" id="onlineBadge">
+        <span class="pulse-dot"></span>
+        <span id="onlineCount">1</span> Online
+      </div>
+      <div class="profile-chip" id="profileChip">
+        <span id="chipAvatar">🦁</span>
+        <span id="chipName">Player</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME VIEW -->
+    <section class="view active" id="homeView">
+      <div class="hero-card">
+        <div class="hero-badges">
+          <span class="pill">🎲 2–4 Players</span>
+          <span class="pill">⚡ Real-Time Multiplayer</span>
+          <span class="pill">🏆 1–100 Classic Board</span>
+        </div>
+        <h1 class="hero-title">
+          Snake <span class="accent">&amp;</span> Ladder
+        </h1>
+        <p class="hero-subtitle">
+          Roll the 3D dice, climb wooden ladders to surge ahead, dodge sneaky snakes, and race your friends to square 100!
+        </p>
+
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" id="playNowBtn">
+            <span>🎮</span> Play Now (Local)
+          </button>
+          <button class="btn btn-secondary btn-lg" id="goCreateBtn">
+            <span>➕</span> Create Room
+          </button>
+          <button class="btn btn-accent btn-lg" id="goJoinBtn">
+            <span>🚪</span> Join Room
+          </button>
+        </div>
+
+        <div class="hero-secondary-actions">
+          <button class="btn btn-ghost" id="howToPlayBtn">📖 How to Play</button>
+          <button class="btn btn-ghost" id="rulesBtn">📜 Game Rules</button>
+        </div>
+      </div>
+
+      <!-- Mini Profile Quick Editor -->
+      <div class="profile-card">
+        <h3>Your Player Profile</h3>
+        <div class="profile-grid">
+          <div class="form-group">
+            <label for="homeNameInput">Player Name</label>
+            <input type="text" id="homeNameInput" maxlength="18" placeholder="Enter your name" />
+          </div>
+          <div class="form-group">
+            <label>Avatar</label>
+            <div class="picker-row" id="homeAvatarPicker"></div>
+          </div>
+          <div class="form-group">
+            <label>Token Color</label>
+            <div class="picker-row" id="homeColorPicker"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREATE ROOM / JOIN ROOM VIEW -->
+    <section class="view" id="setupView">
+      <div class="panel-card narrow">
+        <button class="back-link" data-nav="home">← Back to Home</button>
+        <h2 id="setupTitle">Create Game Room</h2>
+        <p class="muted" id="setupSubtitle">Choose your name, avatar, and token color to host a private room.</p>
+
+        <div class="form-group" id="roomCodeGroup" style="display: none;">
+          <label for="joinCodeInput">Room ID</label>
+          <input type="text" id="joinCodeInput" maxlength="6" placeholder="e.g. AB12CD" class="code-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="setupNameInput">Player Name</label>
+          <input type="text" id="setupNameInput" maxlength="18" placeholder="Your nickname" />
+        </div>
+
+        <div class="form-group">
+          <label>Select Avatar</label>
+          <div class="picker-row" id="setupAvatarPicker"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Select Color</label>
+          <div class="picker-row" id="setupColorPicker"></div>
+        </div>
+
+        <div class="error-banner" id="setupError" role="alert"></div>
+
+        <button class="btn btn-primary btn-lg btn-block" id="setupSubmitBtn">
+          Create Private Room
+        </button>
+      </div>
+    </section>
+
+    <!-- LOCAL PLAY SETUP VIEW -->
+    <section class="view" id="localSetupView">
+      <div class="panel-card narrow">
+        <button class="back-link" data-nav="home">← Back to Home</button>
+        <h2>Local Pass &amp; Play</h2>
+        <p class="muted">Play with 2–4 players on this device with the same rules and 3D dice.</p>
+
+        <div class="form-group">
+          <label>Number of Players</label>
+          <div class="count-selector" id="localCountSelector">
+            <button class="count-btn active" data-count="2">2 Players</button>
+            <button class="count-btn" data-count="3">3 Players</button>
+            <button class="count-btn" data-count="4">4 Players</button>
+          </div>
+        </div>
+
+        <div id="localPlayersList" class="local-players-list"></div>
+
+        <button class="btn btn-primary btn-lg btn-block" id="startLocalGameBtn">
+          Start Local Game
+        </button>
+      </div>
+    </section>
+
+    <!-- WAITING LOBBY VIEW -->
+    <section class="view" id="lobbyView">
+      <div class="panel-card">
+        <div class="lobby-header">
+          <div>
+            <h2>Game Lobby</h2>
+            <p class="muted">Share the Room ID with friends so they can join!</p>
+          </div>
+          <div class="room-code-box">
+            <span class="label">ROOM ID</span>
+            <span class="code" id="lobbyRoomCode">------</span>
+            <button class="btn btn-sm btn-secondary" id="copyCodeBtn">Copy</button>
+          </div>
+        </div>
+
+        <div class="slots-info" id="lobbySlotsInfo">Waiting for players... (1/4 joined)</div>
+
+        <div class="lobby-players-grid" id="lobbyPlayersGrid"></div>
+
+        <div class="error-banner" id="lobbyError" role="alert"></div>
+
+        <div class="lobby-actions">
+          <button class="btn btn-ghost" id="leaveLobbyBtn">Leave Room</button>
+          <button class="btn btn-primary btn-lg" id="startOnlineGameBtn" disabled>
+            Start Game (Need 2+)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME VIEW -->
+    <section class="view" id="gameView">
+      <div class="game-layout">
+        <!-- Board Column -->
+        <div class="board-column">
+          <div class="board-header-bar">
+            <div class="turn-banner" id="turnBanner">
+              <span class="turn-avatar" id="turnAvatar">🦁</span>
+              <span id="turnText">Waiting for turn...</span>
+            </div>
+            <div class="board-room-tag" id="gameRoomTag">LOCAL</div>
+          </div>
+
+          <div class="board-wrapper">
+            <div class="board-grid" id="boardGrid"></div>
+            <svg class="board-overlay" id="boardOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+            <div class="tokens-layer" id="tokensLayer"></div>
+          </div>
+
+          <div class="board-legend">
+            <span><i class="legend-dot start"></i> Start (1)</span>
+            <span><i class="legend-dot finish"></i> Finish (100)</span>
+            <span><i class="legend-dot snake"></i> Snake (Slide Down)</span>
+            <span><i class="legend-dot ladder"></i> Ladder (Climb Up)</span>
+          </div>
+        </div>
+
+        <!-- Side Controls Column -->
+        <aside class="side-column">
+          <!-- Dice Card -->
+          <div class="card dice-card">
+            <div class="dice-scene">
+              <div class="dice-cube" id="diceCube">
+                <div class="dice-face face-1"><span class="pip"></span></div>
+                <div class="dice-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+              </div>
+            </div>
+            <div class="dice-result-label" id="diceResultLabel">Roll to start!</div>
+            <button class="btn btn-primary btn-lg btn-block" id="rollDiceBtn">
+              🎲 Roll Dice
+            </button>
+          </div>
+
+          <!-- Players Card -->
+          <div class="card">
+            <h3 class="card-title">Players</h3>
+            <div class="game-players-list" id="gamePlayersList"></div>
+          </div>
+
+          <!-- Move History Log -->
+          <div class="card log-card">
+            <h3 class="card-title">Activity Log</h3>
+            <ul class="activity-log" id="activityLog"></ul>
+          </div>
+
+          <button class="btn btn-ghost btn-block" id="quitGameBtn">← Return to Home</button>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Flying 3D Dice Overlay -->
+  <div class="dice-fly-layer" id="diceFlyLayer" aria-hidden="true"></div>
+
+  <!-- Winner Modal -->
+  <div class="modal-backdrop" id="winnerModal">
+    <div class="modal winner-card">
+      <div class="confetti" id="confettiContainer"></div>
+      <div class="trophy">🏆</div>
+      <div class="winner-avatar" id="winnerAvatar">🦁</div>
+      <h2 id="winnerName">Player Wins!</h2>
+      <p class="muted">Reached square 100 exactly!</p>
+      <div class="standings-list" id="standingsList"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary btn-lg" id="playAgainBtn">🔄 Play Again</button>
+        <button class="btn btn-ghost btn-lg" id="winnerHomeBtn">Return to Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div class="modal-backdrop" id="howToPlayModal">
+    <div class="modal">
+      <h2>📖 How to Play</h2>
+      <ol class="info-list">
+        <li>Create a private room and share the 6-character <strong>Room ID</strong>, or click <strong>Play Now (Local)</strong> to play on one device.</li>
+        <li>On your turn, click <strong>Roll Dice</strong> to spin the 3D dice.</li>
+        <li>Your token automatically moves forward square by square.</li>
+        <li>Land on the <strong>bottom of a ladder</strong> to climb up!</li>
+        <li>Land on a <strong>snake's head</strong> and you'll slide down to its tail!</li>
+        <li>Be the first player to land <strong>exactly on square 100</strong> to win.</li>
+      </ol>
+      <button class="btn btn-primary btn-block close-modal">Got It!</button>
+    </div>
+  </div>
+
+  <!-- Game Rules Modal -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal">
+      <h2>📜 Game Rules</h2>
+      <ul class="info-list">
+        <li><strong>2 to 4 players</strong> per game, each with a unique color and avatar.</li>
+        <li>All dice rolls are generated and validated on the <strong>server</strong> to ensure fair play.</li>
+        <li>Rolling a <strong>6</strong> grants you an <strong>extra turn</strong>!</li>
+        <li>You must land <strong>exactly on 100</strong>. If your roll exceeds 100, you stay put.</li>
+        <li>In multiplayer, if a player disconnects, the game skips their turn safely without breaking.</li>
+      </ul>
+      <button class="btn btn-primary btn-block close-modal">Close</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
